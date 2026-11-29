@@ -19,7 +19,7 @@ COPY docker/entrypoint.sh /usr/local/bin/brennwerk-entrypoint
 RUN a2enconf brennwerk && chmod 755 /usr/local/bin/brennwerk-entrypoint
 
 WORKDIR /var/www/html
-COPY index.html admin.html impressum.html datenschutz.html ./
+COPY index.html admin.html impressum.html datenschutz.html anhaenger-mieten-freising.html brennholz-kaufen-freising.html brennholz-lieferung-freising.html ./
 COPY css/ ./css/
 COPY js/ ./js/
 COPY img/ ./img/

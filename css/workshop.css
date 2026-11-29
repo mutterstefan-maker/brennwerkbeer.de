@@ -242,3 +242,7 @@ html:has(.home-page) { scroll-padding-top: 96px; }
 @media (prefers-reduced-motion: reduce) {
   .machine__dispatch a { transition: none; }
 }
+
+/* Infoleiste und Navigation bleiben zusammen oben stehen. */
+.site-head { position: sticky; top: 0; z-index: 100; }
+.site-head .nav { position: relative; top: auto; }

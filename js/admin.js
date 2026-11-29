@@ -175,6 +175,12 @@ import { printBookingDocument } from './booking-document.js?v=20261127-admin-cms
   }));
 
   bindForm('login', 'login', () => ({ username: $('username').value, password: $('password').value }), 'Angemeldet.');
+  $('password-toggle').onclick = () => {
+    const visible = $('password').type === 'text';
+    $('password').type = visible ? 'password' : 'text';
+    $('password-toggle').textContent = visible ? 'Anzeigen' : 'Verbergen';
+    $('password-toggle').setAttribute('aria-pressed', String(!visible));
+  };
   bindForm('settings', 'settings', () => ({ mode: $('mode').value }), 'Einstellung gespeichert.');
   bindForm('block', 'block', () => Object.fromEntries(new FormData($('block'))), 'Zeitraum blockiert.');
   $('site-form').addEventListener('submit', async event => { event.preventDefault(); const button = event.submitter; button.disabled = true; try { await api('site-settings', Object.fromEntries(new FormData(event.currentTarget))); await refresh(); message('Website-Inhalte gespeichert.'); } catch (error) { message(error.message, true); } finally { button.disabled = false; } });

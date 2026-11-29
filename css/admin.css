@@ -11,6 +11,8 @@
 .admin-main { padding-top: 40px; padding-bottom: 60px; }
 .admin-main h1 { margin-bottom: 20px; }
 .admin-main h2 { font-size: 1.4rem; margin-bottom: 16px; }
+.admin-legal-footer { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; font-size: 1rem; }
+.admin-legal-footer a { text-underline-offset: 3px; }
 .admin-main .panel { min-width: 0; padding: 24px; margin-bottom: 24px; }
 .admin-main .booking-form { display: grid; gap: 12px; }
 .admin-main input,
@@ -24,6 +26,8 @@
   border-radius: 6px;
   font: inherit;
 }
+.password-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.password-field .btn { white-space: nowrap; }
 .admin-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
 .admin-tools { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .admin-tools h2 { margin: 0 auto 0 0; }

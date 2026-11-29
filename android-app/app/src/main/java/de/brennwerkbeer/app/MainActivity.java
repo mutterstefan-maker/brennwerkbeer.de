@@ -19,7 +19,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private static final String START_URL = "https://brennwerkbeer.de/";
+    private static final String START_URL = "https://brennwerkbeer.de/admin.html";
     private static final String SITE_HOST = "brennwerkbeer.de";
     private static final int FILE_CHOOSER_REQUEST = 2001;
 
@@ -56,6 +56,28 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return openUrl(Uri.parse(url));
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (url != null && url.startsWith(START_URL)) {
+                    view.evaluateJavascript(
+                            "(() => { const clean = () => document.querySelectorAll(" +
+                                    "'.cookie-notice,.cookie-notice-spacer').forEach(e => e.remove());" +
+                                    " const password=document.getElementById('password');" +
+                                    " if(password&&!document.getElementById('password-toggle')){" +
+                                    " const button=document.createElement('button');button.id='password-toggle';" +
+                                    " button.type='button';button.className='btn';button.textContent='Anzeigen';" +
+                                    " button.onclick=()=>{const visible=password.type==='text';" +
+                                    " password.type=visible?'password':'text';" +
+                                    " button.textContent=visible?'Anzeigen':'Verbergen';};" +
+                                    " password.after(button);}" +
+                                    " clean(); new MutationObserver(clean).observe(document.documentElement," +
+                                    " {childList:true,subtree:true}); })();",
+                            null
+                    );
+                }
             }
         });
 

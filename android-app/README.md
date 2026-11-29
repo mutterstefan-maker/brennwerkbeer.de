@@ -1,6 +1,6 @@
 # Brennwerk Beer Android-App
 
-Die App zeigt `https://brennwerkbeer.de/` in einer sicheren Android-WebView. Dadurch sind die öffentliche Seite, Reservierungen und der Admin-Bereich ohne erneutes App-Update immer auf dem aktuellen Stand.
+Die App öffnet direkt `https://brennwerkbeer.de/admin.html` in einer sicheren Android-WebView. Sie ist für die Verwaltung von Reservierungen und Buchungen vorgesehen; Änderungen am Web-Adminbereich stehen ohne erneutes App-Update zur Verfügung.
 
 Bei Änderungen unter `android-app/` baut GitHub Actions automatisch eine installierbare APK. Sie liegt im jeweiligen Workflow-Lauf als Artefakt **Brennwerk-Beer-APK** bereit.
 

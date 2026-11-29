@@ -48,6 +48,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const navLinks = [...document.querySelectorAll('.nav__links a, .nav__mobile a')];
   const sections = [...document.querySelectorAll('#anhaenger, #holz, #ablauf, #kontakt')];
   const nav = document.getElementById('nav');
+  const navCta = document.getElementById('navCta');
   const logoIntro = document.querySelector('.logo-intro');
   const logoWatermark = document.querySelector('.logo-watermark');
   const logoMotion = window.matchMedia('(prefers-reduced-motion: no-preference)');
@@ -68,6 +69,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (link.hash === '#' + active) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     });
+    // Oben rechts: Im Holz-Abschnitt „Holz kaufen“, sonst „Anhänger buchen“.
+    if (navCta && (active === 'holz' || active === 'anhaenger')) {
+      const wood = active === 'holz';
+      navCta.textContent = wood ? 'Holz kaufen' : 'Anhänger buchen';
+      navCta.setAttribute('href', wood ? '#holz' : '#anhaenger');
+    }
     scrollQueued = false;
   }
   window.addEventListener('scroll', () => {

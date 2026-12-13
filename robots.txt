@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /private/
+
+Sitemap: https://brennwerkbeer.de/sitemap.xml

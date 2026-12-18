@@ -473,7 +473,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       form.querySelector('[data-inquiry-error]')?.remove();
       try {
         if (!bookingDemo) {
-          const result = await bookingRequest('inquiry', { ...Object.fromEntries(new FormData(form)), kind: formId === 'woodForm' ? 'wood' : 'contact' });
+          const kind = formId === 'woodForm' ? 'wood' : formId === 'withdrawalForm' ? 'withdrawal' : 'contact';
+          const result = await bookingRequest('inquiry', { ...Object.fromEntries(new FormData(form)), kind });
           if (!result.sent) throw new Error(`Die Nachricht konnte noch nicht per E-Mail versendet werden. Bitte rufe uns an: ${contactPhone}.`);
         }
         form.style.display = 'none';
@@ -552,6 +553,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   handleForm('woodForm',    'Holzanfrage eingegangen!');
   handleForm('contactForm', 'Nachricht eingegangen!');
+  handleForm('withdrawalForm', 'Widerruf eingegangen!');
+
+  // ---- Widerrufsbutton (Footer) ----
+  const withdrawalDialog = document.getElementById('withdrawalDialog');
+  document.querySelector('[data-withdrawal-open]')?.addEventListener('click', () => {
+    document.querySelectorAll('dialog.modal[open]').forEach(dialog => { if (dialog !== withdrawalDialog) dialog.close(); });
+    if (!withdrawalDialog.open) withdrawalDialog.showModal();
+    withdrawalDialog.querySelector('input')?.focus();
+  });
 
   function fillDemoCustomer() {
     document.getElementById('book-name').value = 'Max Mustermann';

@@ -254,6 +254,7 @@
         <a href="impressum.html">Impressum</a>
         <a href="datenschutz.html">Datenschutz</a>
         <a href="datenschutz.html#cookies" data-cookie-settings>Cookie-Informationen</a>
+        <button type="button" class="footer__link-button" data-withdrawal-open>Vertrag hier widerrufen</button>
         <a href="admin.html">Admin</a>
       </div>
     </div>
@@ -354,6 +355,48 @@
         <p id="cancellationPrompt" hidden>Wenn du die Reservierung zurücknimmst, werden die Tage wieder zur Buchung freigegeben.</p>
         <button type="submit" class="btn btn--primary btn--full" id="cancellationSubmit" hidden>Reservierung jetzt zurücknehmen</button>
         <button type="button" class="btn btn--outline btn--full" id="cancellationKeep" data-close>Schließen</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ========== WIDERRUF ========== -->
+  <dialog class="modal modal--narrow" id="withdrawalDialog" aria-labelledby="withdrawalTitle">
+    <div class="modal__head">
+      <div>
+        <p class="modal__eyebrow">Widerruf</p>
+        <h2 class="modal__title" id="withdrawalTitle">Vertrag hier widerrufen</h2>
+      </div>
+      <button type="button" class="modal__close" data-close aria-label="Schließen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal__body">
+      <form class="booking-form" id="withdrawalForm">
+        <p class="form-note">Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über die unten genannte Buchung bzw. Bestellung. Nach dem Absenden erhältst du eine Bestätigung per E-Mail.</p>
+        <div class="form-group">
+          <label for="w-name">Vor- und Nachname <span aria-hidden="true">*</span></label>
+          <input type="text" id="w-name" name="name" autocomplete="name" required />
+        </div>
+        <div class="form-group">
+          <label for="w-address">Anschrift <span class="optional">(optional)</span></label>
+          <input type="text" id="w-address" name="address" autocomplete="street-address" />
+        </div>
+        <div class="form-group">
+          <label for="w-email">E-Mail <span aria-hidden="true">*</span></label>
+          <input type="email" id="w-email" name="email" autocomplete="email" required />
+        </div>
+        <div class="form-group">
+          <label for="w-reference">Vertrag / Buchung <span aria-hidden="true">*</span></label>
+          <input type="text" id="w-reference" name="reference" maxlength="300" placeholder="z. B. Anhänger, Zeitraum oder Brennholz-Bestellung" required />
+        </div>
+        <div class="form-group">
+          <label for="w-date">Vertragsdatum <span aria-hidden="true">*</span></label>
+          <input type="date" id="w-date" name="contract_date" required />
+        </div>
+        <div class="form-group">
+          <label for="w-note">Anmerkungen <span class="optional">(optional)</span></label>
+          <textarea id="w-note" name="note" rows="3"></textarea>
+        </div>
+        <button type="submit" class="btn btn--primary btn--full">Widerruf absenden</button>
+        <p class="form-note">* Pflichtfelder</p>
       </form>
     </div>
   </dialog>

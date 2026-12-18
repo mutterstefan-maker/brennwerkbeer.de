@@ -53,6 +53,11 @@ try {
         CREATE TABLE IF NOT EXISTS cancellation_key (id INTEGER PRIMARY KEY CHECK(id=1), secret TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);");
     ensureSiteData($db, $config);
+    // Datenschutz: versendete E-Mails und Anhänge spätestens 30 Tage nach Versand löschen.
+    $purgeBefore = date(DATE_ATOM, time() - 30 * 86400);
+    $db->prepare('DELETE FROM outbox_html WHERE mail_id IN (SELECT id FROM outbox WHERE sent_at IS NOT NULL AND sent_at < ?)')->execute([$purgeBefore]);
+    $db->prepare('DELETE FROM outbox_attachments WHERE mail_id IN (SELECT id FROM outbox WHERE sent_at IS NOT NULL AND sent_at < ?)')->execute([$purgeBefore]);
+    $db->prepare('DELETE FROM outbox WHERE sent_at IS NOT NULL AND sent_at < ?')->execute([$purgeBefore]);
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'];
     if (!in_array($method, ['GET', 'POST'], true)) fail('Methode nicht erlaubt.', 405);
@@ -206,6 +211,21 @@ try {
             $unitLabel = $unit === 'srm' ? 'Schüttraummeter (SRM)' : 'Ster';
             $subject = 'Neue Brennholzanfrage – Brennwerk Beer';
             $body = "Brennholzanfrage über brennwerkbeer.de\n\nName: $name\nTelefon: $phone\nLieferadresse: $address\n\nHolzsorte: {$wood[$type]['name']}\nScheitlänge: $length\nMenge: $amount $unitLabel\n\nAnmerkungen:\n$note\n";
+        } elseif ($kind === 'withdrawal') {
+            $email = field($input, 'email', 254);
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $email)) fail('Bitte eine gültige E-Mail-Adresse eingeben.');
+            $address = field($input, 'address', 400, false);
+            $reference = field($input, 'reference', 300);
+            $date = field($input, 'contract_date', 10);
+            if (!DateTimeImmutable::createFromFormat('!Y-m-d', $date)) fail('Bitte ein gültiges Datum angeben.');
+            $note = field($input, 'note', 2000, false);
+            $subject = 'Widerruf eingegangen – Brennwerk Beer';
+            $body = "Widerruf über brennwerkbeer.de\n\nName: $name\nAnschrift: $address\nE-Mail: $email\n\nVertrag / Buchung: $reference\nVertragsdatum: $date\n\nAnmerkungen:\n$note\n";
+            // Bestätigung des Widerrufs an den Kunden (dauerhafter Datenträger per E-Mail)
+            $customerSubject = 'Bestätigung deines Widerrufs – Brennwerk Beer';
+            $customerBody = "Hallo $name,\n\nwir bestätigen den Eingang deines Widerrufs vom " . date('d.m.Y H:i') . " Uhr.\n\nVertrag / Buchung: $reference\nVertragsdatum: $date\n\nWir melden uns in Kürze bei dir.\n\nBrennwerk Beer\n$site[contact_street] · $site[contact_postal] $site[contact_city]\n";
+            $q = $db->prepare('INSERT INTO outbox (booking_id,recipient,subject,body) VALUES (?,?,?,?)');
+            $q->execute(['withdrawal-' . bin2hex(random_bytes(8)), $email, $customerSubject, $customerBody]);
         } else {
             fail('Ungültige Anfrage.');
         }

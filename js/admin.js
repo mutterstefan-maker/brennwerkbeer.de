@@ -1,4 +1,5 @@
 'use strict';
+import { createManager } from './content-manager.js?v=063';
 import { printBookingDocument } from './booking-document.js?v=20261127-admin-cms';
 
 (() => {
@@ -31,6 +32,8 @@ import { printBookingDocument } from './booking-document.js?v=20261127-admin-cms
     return data;
   }
 
+  const cm = createManager(api,message);
+  function syncManagerTab(){const tab=document.querySelector("[data-admin-tab].is-active")?.dataset.adminTab;const manage=["content","pages","media","website-settings"].includes(tab);$("cm-actions").hidden=!manage;$("cm-quota").hidden=!manage;if(manage&&!$("workspace").hidden)cm.load();}
   function populateTrailerSelects() {
     const calendarValue = $('calendar-trailer').value; $('calendar-trailer').replaceChildren();
     trailers.forEach(item => $('calendar-trailer').append(new Option(`${item.name}${item.active ? '' : ' (ausgeblendet)'}`, item.id)));
@@ -151,12 +154,12 @@ import { printBookingDocument } from './booking-document.js?v=20261127-admin-cms
   }
   function closeTrailerEditor() { $('trailer-form').hidden = true; editingImages = []; $('trailer-upload').value = ''; }
 
-  function renderAll() { populateTrailerSelects(); renderCalendar(); renderBookings(); renderUsers(); fillSiteForm(); renderTrailerList(); }
+  function renderAll() { populateTrailerSelects(); renderCalendar(); renderBookings(); renderUsers(); if(!cm.hasState())fillSiteForm(); renderTrailerList(); }
 
   async function refresh() {
     const data = await api('admin'); csrf = data.csrf; bookings = data.bookings; trailers = data.trailers; users = data.users; currentUser = data.current_user; content = data.content; window.brennwerkSite = { content, trailers }; $('mode').value = data.mode;
     $('workspace').hidden = false; $('login').hidden = true; $('logout').hidden = false;
-    $('mail-status').textContent = data.unsent ? `${data.unsent} E-Mail(s) warten auf Versand.` : 'Alle E-Mails wurden vom Mailserver angenommen.'; $('retry-mail').hidden = !data.unsent; renderAll(); if(location.hash==='#billing')void loadBilling();
+    $('mail-status').textContent = data.unsent ? `${data.unsent} E-Mail(s) warten auf Versand.` : 'Alle E-Mails wurden vom Mailserver angenommen.'; $('retry-mail').hidden = !data.unsent; renderAll(); syncManagerTab(); if(location.hash==='#billing')void loadBilling();
   }
 
   function bindForm(id, action, build, success) {
@@ -165,9 +168,10 @@ import { printBookingDocument } from './booking-document.js?v=20261127-admin-cms
 
   async function loadBilling(){const status=$('billing-status'), results=$('billing-results');results.replaceChildren();status.textContent='Rechnungen werden geladen.';const money=n=>typeof n==='number'?new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n):'–';try{const d=await api('billing');if(!d.connected){status.textContent='Die Rechnungsanbindung ist noch nicht eingerichtet.';return}status.textContent='Mit Invoice Ninja verbunden';results.append(element('h3','Rechnungen'));if(!d.invoices.length)results.append(element('p','Noch keine Rechnungen vorhanden.'));for(const r of d.invoices){const card=element('div','','panel');card.append(element('strong',r.number||'Rechnung'),element('p',`${r.status||'–'} · ${money(r.amount)} · offen: ${money(r.balance)} · fällig: ${r.dueDate||'–'}`));if(r.download){const link=element('a','PDF herunterladen','btn');link.href='api/index.php?action=billing-pdf&id='+encodeURIComponent(r.id);card.append(link)}results.append(card)}results.append(element('h3','Nächste Rechnungen'));if(!d.upcoming.length)results.append(element('p','Keine anstehende Rechnung.'));for(const r of d.upcoming)results.append(element('p',`${r.nextDate||'–'} · ${money(r.amount)}`))}catch(e){status.textContent=e.message;results.replaceChildren()}}
   $('billing-refresh').addEventListener('click',loadBilling);
-  document.querySelectorAll('[data-admin-tab]').forEach(button => button.addEventListener('click', () => { document.querySelectorAll('[data-admin-tab]').forEach(tab => tab.classList.toggle('is-active', tab === button)); document.querySelectorAll('[data-admin-panel]').forEach(panel => { panel.hidden = panel.dataset.adminPanel !== button.dataset.adminTab; }); history.replaceState(null, '', `#${button.dataset.adminTab}`); if(button.dataset.adminTab==='billing' && !$('workspace').hidden)loadBilling(); }));
-  const initialTab = document.querySelector(`[data-admin-tab="${location.hash.slice(1)}"]`); if (initialTab) initialTab.click();
+  document.querySelectorAll('[data-admin-tab]').forEach(button => button.addEventListener('click', () => { document.querySelectorAll('[data-admin-tab]').forEach(tab => tab.classList.toggle('is-active', tab === button)); document.querySelectorAll('[data-admin-panel]').forEach(panel => { panel.hidden = panel.dataset.adminPanel !== button.dataset.adminTab; }); history.replaceState(null, '', `#${button.dataset.adminTab}`); syncManagerTab(); if(button.dataset.adminTab==='billing' && !$('workspace').hidden)loadBilling(); }));
+  const initialTab = [...document.querySelectorAll('[data-admin-tab]')].find(t=>t.dataset.adminTab===location.hash.slice(1)); if(initialTab)initialTab.click();
   document.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => {
+    if(button.dataset.settingsTab==='website'){document.querySelector('[data-admin-tab=content]').click();return;}
     document.querySelectorAll('[data-settings-tab]').forEach(tab => tab.classList.toggle('is-active', tab === button));
     document.querySelectorAll('[data-settings-panel]').forEach(panel => { panel.hidden = panel.dataset.settingsPanel !== button.dataset.settingsTab; });
   }));
@@ -185,7 +189,6 @@ import { printBookingDocument } from './booking-document.js?v=20261127-admin-cms
   };
   bindForm('settings', 'settings', () => ({ mode: $('mode').value }), 'Einstellung gespeichert.');
   bindForm('block', 'block', () => Object.fromEntries(new FormData($('block'))), 'Zeitraum blockiert.');
-  $('site-form').addEventListener('submit', async event => { event.preventDefault(); const button = event.submitter; button.disabled = true; try { await api('site-settings', Object.fromEntries(new FormData(event.currentTarget))); await refresh(); message('Website-Inhalte gespeichert.'); } catch (error) { message(error.message, true); } finally { button.disabled = false; } });
   $('user-form').addEventListener('submit', async event => { event.preventDefault(); const button = event.submitter; button.disabled = true; try { await api('user-save', { id: Number($('user-id').value) || 0, username: $('user-name').value, password: $('user-password').value }); $('user-form').reset(); $('user-id').value = ''; $('user-password').required = true; $('user-cancel').hidden = true; await refresh(); message('Benutzer gespeichert.'); } catch (error) { message(error.message, true); } finally { button.disabled = false; } });
   $('user-cancel').onclick = () => { $('user-form').reset(); $('user-id').value = ''; $('user-password').required = true; $('user-cancel').hidden = true; };
 

@@ -1,3 +1,4 @@
+import {renderManager} from './content-manager-public.js?v=063';
 const text = (selector, value) => {
   const node = document.querySelector(selector);
   if (node && typeof value === 'string') node.textContent = value;
@@ -85,6 +86,7 @@ export async function loadSiteContent() {
     const handoverCaption = document.querySelector('.handover__photo figcaption');
     if (featured?.images?.[0] && handoverImage) { handoverImage.src = featured.images[0]; handoverImage.alt = featured.name; }
     if (featured && handoverCaption) handoverCaption.textContent = featured.name;
+    renderManager(site);
     return site;
   } catch { return null; }
 }

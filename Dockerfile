@@ -19,9 +19,10 @@ COPY docker/entrypoint.sh /usr/local/bin/brennwerk-entrypoint
 RUN a2enconf brennwerk && chmod 755 /usr/local/bin/brennwerk-entrypoint
 
 WORKDIR /var/www/html
-COPY index.html admin.html impressum.html datenschutz.html widerruf.html barrierefreiheit.html anhaenger-mieten-freising.html brennholz-kaufen-freising.html brennholz-lieferung-freising.html sitemap.xml robots.txt ./
+COPY index.html content.html admin.html impressum.html datenschutz.html widerruf.html barrierefreiheit.html anhaenger-mieten-freising.html brennholz-kaufen-freising.html brennholz-lieferung-freising.html sitemap.xml robots.txt ./
 COPY css/ ./css/
 COPY js/ ./js/
+COPY content-manager-assets/ ./content-manager-assets/
 COPY img/ ./img/
 COPY fonts/ ./fonts/
 COPY carousel-assets/ ./carousel-assets/

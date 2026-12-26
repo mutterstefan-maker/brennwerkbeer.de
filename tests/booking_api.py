@@ -97,7 +97,7 @@ with tempfile.TemporaryDirectory() as directory:
     (work / 'api').mkdir()
     (work / 'private').mkdir()
     (work / 'scripts').mkdir()
-    for filename in ('index.php', 'booking-pdf.php', 'booking-email.php', 'mail-message.php'):
+    for filename in ('index.php', 'booking-pdf.php', 'booking-email.php', 'mail-message.php', 'site-data.php', 'billing-gateway.php', 'content-manager.php'):
         shutil.copy(root / 'api' / filename, work / 'api' / filename)
     shutil.copytree(root / 'private/vendor', work / 'private/vendor')
     shutil.copy(root / 'scripts/router.php', work / 'scripts/router.php')

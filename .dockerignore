@@ -32,3 +32,7 @@
 private/vendor/tfpdf/font/unifont/*.mtx.php
 private/vendor/tfpdf/font/unifont/*.cw.dat
 private/vendor/tfpdf/font/unifont/*.cw127.php
+
+!content.html
+!content-manager-assets/
+!content-manager-assets/**

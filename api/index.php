@@ -4,6 +4,7 @@ require_once __DIR__ . '/booking-email.php';
 require_once __DIR__ . '/mail-message.php';
 require_once __DIR__ . '/site-data.php';
 require_once __DIR__ . '/billing-gateway.php';
+require_once __DIR__ . '/content-manager.php';
 date_default_timezone_set('Europe/Berlin');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -53,7 +54,7 @@ try {
         CREATE TABLE IF NOT EXISTS outbox_attachments (mail_id INTEGER PRIMARY KEY, filename TEXT NOT NULL, content BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS cancellation_key (id INTEGER PRIMARY KEY CHECK(id=1), secret TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);");
-    ensureSiteData($db, $config);
+    ensureSiteData($db, $config); cmInit($db);
     // Datenschutz: versendete E-Mails und Anhänge spätestens 30 Tage nach Versand löschen.
     $purgeBefore = date(DATE_ATOM, time() - 30 * 86400);
     $db->prepare('DELETE FROM outbox_html WHERE mail_id IN (SELECT id FROM outbox WHERE sent_at IS NOT NULL AND sent_at < ?)')->execute([$purgeBefore]);
@@ -62,7 +63,7 @@ try {
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'];
     if (!in_array($method, ['GET', 'POST'], true)) fail('Methode nicht erlaubt.', 405);
-    $maximumRequest = $action === 'upload-image' ? 9_000_000 : 120_000;
+    $maximumRequest = in_array($action, ['upload-image','cm-upload'],true) ? 9_000_000 : (in_array($action,['cm-save','cm-publish'],true)?1_500_000:120_000);
     if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $maximumRequest) fail('Anfrage zu groß.', 413);
     $input = $method === 'POST' && !str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/form-data')
         ? json_decode(file_get_contents('php://input'), true) : $_POST;
@@ -160,6 +161,7 @@ try {
             $q->execute([$ok ? date(DATE_ATOM) : null, $mail['id']]);
         }
     }
+    if ($action === 'cm-media' && $method === 'GET') cmServeMedia($db,$dataDirectory,(string)($_GET['id']??''));
     if ($action === 'media' && $method === 'GET') {
         $file = basename((string)($_GET['file'] ?? ''));
         if (!preg_match('/^[a-f0-9]{32}\.(?:jpe?g|png|webp|avif)$/', $file)) fail('Bild nicht gefunden.', 404);
@@ -173,7 +175,7 @@ try {
         readfile($path); exit;
     }
     if ($action === 'site' && $method === 'GET') {
-        reply(['content' => siteContent($db), 'trailers' => siteTrailers($db, true)]);
+        reply(['content' => siteContent($db), 'trailers' => siteTrailers($db, true), 'manager'=>cmPublic($db)]);
     }
     if ($action === 'availability' && $method === 'GET') {
         $rows = $db->query("SELECT trailer,date_from,date_to FROM bookings WHERE status IN ('pending','confirmed','blocked') AND date_to >= date('now','-1 day')")->fetchAll(PDO::FETCH_ASSOC);
@@ -312,6 +314,11 @@ try {
         $result=cbBillingRead('/v1/billing/invoices/'.$id.'/pdf',true);if($result['status']!==200) fail('Rechnung nicht verfügbar.',$result['status']);
         header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="Rechnung.pdf"');echo $result['pdf'];exit;
     }
+    if ($action === 'cm-state' && $method === 'GET') reply(cmRead($db));
+    if ($action === 'cm-media-list' && $method === 'GET') reply(['files'=>cmMedia($db)]);
+    if ($action === 'cm-upload' && $method === 'POST') reply(cmUpload($db,$dataDirectory),201);
+    if ($action === 'cm-media-delete' && $method === 'POST') reply(cmDeleteMedia($db,$dataDirectory,$input));
+    if (in_array($action,['cm-save','cm-publish'],true) && $method === 'POST') reply(cmSave($db,$input,$action==='cm-publish'));
     if ($action === 'admin' && $method === 'GET') reply([
         'csrf' => $_SESSION['csrf'],
         'current_user' => ['id' => (int)$_SESSION['user_id'], 'username' => $sessionUsername],
@@ -352,6 +359,7 @@ try {
         $q = $db->prepare('UPDATE settings SET mode=? WHERE id=1'); $q->execute([$mode]); reply(['ok' => true]);
     }
     if ($action === 'site-settings' && $method === 'POST') {
+        if(cmRead($db)['hasDraft'])fail('Bitte Inhalte im neuen Manager speichern.',409);
         $defaults = defaultSiteContent(); $saved = [];
         foreach ($defaults as $key => $fallback) {
             $maximum = in_array($key, ['handover_text_1','handover_text_2','handover_note','trailer_terms','wood_terms'], true) ? 2000 : 500;
@@ -365,6 +373,7 @@ try {
         }
         $q = $db->prepare('UPDATE site_content SET content=?,updated_at=? WHERE id=1');
         $q->execute([json_encode($saved, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), date(DATE_ATOM)]);
+        $db->exec('UPDATE cb_manager SET revision=revision+1,draft=NULL WHERE id=1');
         reply(['ok' => true, 'content' => $saved]);
     }
     if ($action === 'trailer-save' && $method === 'POST') {

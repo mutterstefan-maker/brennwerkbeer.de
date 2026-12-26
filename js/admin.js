@@ -25,7 +25,7 @@ import { printBookingDocument } from './booking-document.js?v=20261127-admin-cms
     const raw = await response.text(); let data;
     try { data = JSON.parse(raw); } catch { throw new Error(`Der Server liefert keine gültige Antwort (HTTP ${response.status}).`); }
     if (!response.ok) {
-      if (response.status === 401) { $('workspace').hidden = true; $('login').hidden = false; $('logout').hidden = true; }
+      if (response.status === 401) { $('billing-results').replaceChildren(); $('workspace').hidden = true; $('login').hidden = false; $('logout').hidden = true; }
       throw new Error(data.error || 'Anfrage fehlgeschlagen.');
     }
     return data;
@@ -156,14 +156,16 @@ import { printBookingDocument } from './booking-document.js?v=20261127-admin-cms
   async function refresh() {
     const data = await api('admin'); csrf = data.csrf; bookings = data.bookings; trailers = data.trailers; users = data.users; currentUser = data.current_user; content = data.content; window.brennwerkSite = { content, trailers }; $('mode').value = data.mode;
     $('workspace').hidden = false; $('login').hidden = true; $('logout').hidden = false;
-    $('mail-status').textContent = data.unsent ? `${data.unsent} E-Mail(s) warten auf Versand.` : 'Alle E-Mails wurden vom Mailserver angenommen.'; $('retry-mail').hidden = !data.unsent; renderAll();
+    $('mail-status').textContent = data.unsent ? `${data.unsent} E-Mail(s) warten auf Versand.` : 'Alle E-Mails wurden vom Mailserver angenommen.'; $('retry-mail').hidden = !data.unsent; renderAll(); if(location.hash==='#billing')void loadBilling();
   }
 
   function bindForm(id, action, build, success) {
     $(id).addEventListener('submit', async event => { event.preventDefault(); const button = event.submitter; button.disabled = true; try { const data = await api(action, build()); if (data.csrf) csrf = data.csrf; await refresh(); message(success); } catch (error) { message(error.message, true); } finally { button.disabled = false; } });
   }
 
-  document.querySelectorAll('[data-admin-tab]').forEach(button => button.addEventListener('click', () => { document.querySelectorAll('[data-admin-tab]').forEach(tab => tab.classList.toggle('is-active', tab === button)); document.querySelectorAll('[data-admin-panel]').forEach(panel => { panel.hidden = panel.dataset.adminPanel !== button.dataset.adminTab; }); history.replaceState(null, '', `#${button.dataset.adminTab}`); }));
+  async function loadBilling(){const status=$('billing-status'), results=$('billing-results');results.replaceChildren();status.textContent='Rechnungen werden geladen.';const money=n=>typeof n==='number'?new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n):'–';try{const d=await api('billing');if(!d.connected){status.textContent='Die Rechnungsanbindung ist noch nicht eingerichtet.';return}status.textContent='Mit Invoice Ninja verbunden';results.append(element('h3','Rechnungen'));if(!d.invoices.length)results.append(element('p','Noch keine Rechnungen vorhanden.'));for(const r of d.invoices){const card=element('div','','panel');card.append(element('strong',r.number||'Rechnung'),element('p',`${r.status||'–'} · ${money(r.amount)} · offen: ${money(r.balance)} · fällig: ${r.dueDate||'–'}`));if(r.download){const link=element('a','PDF herunterladen','btn');link.href='api/index.php?action=billing-pdf&id='+encodeURIComponent(r.id);card.append(link)}results.append(card)}results.append(element('h3','Nächste Rechnungen'));if(!d.upcoming.length)results.append(element('p','Keine anstehende Rechnung.'));for(const r of d.upcoming)results.append(element('p',`${r.nextDate||'–'} · ${money(r.amount)}`))}catch(e){status.textContent=e.message;results.replaceChildren()}}
+  $('billing-refresh').addEventListener('click',loadBilling);
+  document.querySelectorAll('[data-admin-tab]').forEach(button => button.addEventListener('click', () => { document.querySelectorAll('[data-admin-tab]').forEach(tab => tab.classList.toggle('is-active', tab === button)); document.querySelectorAll('[data-admin-panel]').forEach(panel => { panel.hidden = panel.dataset.adminPanel !== button.dataset.adminTab; }); history.replaceState(null, '', `#${button.dataset.adminTab}`); if(button.dataset.adminTab==='billing' && !$('workspace').hidden)loadBilling(); }));
   const initialTab = document.querySelector(`[data-admin-tab="${location.hash.slice(1)}"]`); if (initialTab) initialTab.click();
   document.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('[data-settings-tab]').forEach(tab => tab.classList.toggle('is-active', tab === button));

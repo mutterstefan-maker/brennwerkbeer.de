@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/booking-email.php';
 require_once __DIR__ . '/mail-message.php';
 require_once __DIR__ . '/site-data.php';
+require_once __DIR__ . '/billing-gateway.php';
 date_default_timezone_set('Europe/Berlin');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -302,6 +303,15 @@ try {
     if ($sessionUsername === false) fail('Bitte anmelden.', 401);
     $_SESSION['active'] = time();
     if ($method === 'POST' && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) fail('Sitzung ungültig. Bitte neu anmelden.', 403);
+    if (in_array($action, ['billing','billing-pdf'],true) && $method==='GET') {
+        if(!cbBillingConfigured()) { if($action==='billing') reply(['connected'=>false,'invoices'=>[],'upcoming'=>[],'currency'=>'EUR']); fail('Rechnungsanbindung noch nicht eingerichtet.',503); }
+        $ids=array_filter(array_map('trim',explode(',',(string)getenv('CB_BILLING_ADMIN_IDS'))));
+        if(!in_array((string)$_SESSION['user_id'],$ids,true)) fail('Rechnungszugriff nicht freigegeben.',403);
+        if($action==='billing') { if(count($_GET)!==1) fail('Keine Kundenauswahl erlaubt.',400);$result=cbBillingRead('/v1/billing'); if($result['status']!==200) fail('Rechnungsdienst nicht erreichbar.',503);reply($result['data']); }
+        $id=$_GET['id']??''; if(count($_GET)!==2||!is_string($id)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id)) fail('Rechnung nicht verfügbar.',404);
+        $result=cbBillingRead('/v1/billing/invoices/'.$id.'/pdf',true);if($result['status']!==200) fail('Rechnung nicht verfügbar.',$result['status']);
+        header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="Rechnung.pdf"');echo $result['pdf'];exit;
+    }
     if ($action === 'admin' && $method === 'GET') reply([
         'csrf' => $_SESSION['csrf'],
         'current_user' => ['id' => (int)$_SESSION['user_id'], 'username' => $sessionUsername],
